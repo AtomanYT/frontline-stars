@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+from aiohttp import web
 from aiogram import Bot, Dispatcher, F, types
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
@@ -15,8 +16,8 @@ from aiogram.types import (
 )
 
 # --- НАЛАШТУВАННЯ ---
-BOT_TOKEN = os.getenv("BOT_TOKEN")  # Токен впишемо закрито на хостингу Render
-ADMIN_ID = 7576481952  # <-- ЗАМІНИ НА СВІЙ ЧИСЛОВИЙ ID З @userinfobot
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+ADMIN_ID = 7576481952
 WEBAPP_URL = "https://atomanyt.github.io/frontline-stars/"
 # --------------------
 
@@ -24,10 +25,8 @@ logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
-
 class OrderState(StatesGroup):
     waiting_for_receipt = State()
-
 
 def get_main_kb():
     return ReplyKeyboardMarkup(
@@ -42,7 +41,6 @@ def get_main_kb():
         resize_keyboard=True,
     )
 
-
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message):
     await message.answer(
@@ -52,7 +50,6 @@ async def cmd_start(message: types.Message):
         reply_markup=get_main_kb(),
         parse_mode="Markdown",
     )
-
 
 @dp.message(F.web_app_data)
 async def handle_webapp_data(message: types.Message, state: FSMContext):
@@ -68,7 +65,6 @@ async def handle_webapp_data(message: types.Message, state: FSMContext):
         f"📸 **Тепер надішли у цей чат скріншот (фото) квитанції про оплату:**",
         parse_mode="Markdown",
     )
-
 
 @dp.message(OrderState.waiting_for_receipt, F.photo)
 async def handle_receipt_photo(message: types.Message, state: FSMContext):
@@ -114,7 +110,6 @@ async def handle_receipt_photo(message: types.Message, state: FSMContext):
     )
     await state.clear()
 
-
 @dp.callback_query(F.data.startswith("approve_"))
 async def approve_order(callback: types.CallbackQuery):
     _, user_id, receipt, stars, target_user = callback.data.split("_", 4)
@@ -137,7 +132,6 @@ async def approve_order(callback: types.CallbackQuery):
     )
     await callback.answer("Чек відправлено клієнту!")
 
-
 @dp.callback_query(F.data.startswith("reject_"))
 async def reject_order(callback: types.CallbackQuery):
     _, user_id, receipt = callback.data.split("_", 2)
@@ -157,10 +151,22 @@ async def reject_order(callback: types.CallbackQuery):
     )
     await callback.answer("Замовлення відхилено")
 
+# Міні-сервер для Render, щоб не було помилки No open ports detected
+async def health_check(request):
+    return web.Response(text="FrontLine Stars Bot is running!")
+
+async def start_web_server():
+    app = web.Application()
+    app.router.add_get("/", health_check)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.environ.get("PORT", 10000))
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
 
 async def main():
+    await start_web_server()
     await dp.start_polling(bot)
-
 
 if __name__ == "__main__":
     asyncio.run(main())
