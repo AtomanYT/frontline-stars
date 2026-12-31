@@ -17,7 +17,7 @@ from aiogram.types import (
 # --- НАЛАШТУВАННЯ ---
 BOT_TOKEN = os.getenv("BOT_TOKEN")  # Токен впишемо закрито на хостингу Render
 ADMIN_ID = 7576481952  # <-- ЗАМІНИ НА СВІЙ ЧИСЛОВИЙ ID З @userinfobot
-WEBAPP_URL = "https://github.io"
+WEBAPP_URL = "https://atomanyt.github.io/frontline-stars/"
 # --------------------
 
 logging.basicConfig(level=logging.INFO)
