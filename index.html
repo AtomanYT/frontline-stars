@@ -1,170 +1,503 @@
-import asyncio
-import json
-import logging
-from aiogram import Bot, Dispatcher, F, types
-from aiogram.filters import CommandStart
-from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import (
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    KeyboardButton,
-    ReplyKeyboardMarkup,
-    WebAppInfo,
-)
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FrontLine Stars</title>
+    <script src="https://telegram.org"></script>
+    <script>
+        // --- ВПИШИ СЮДИ СВОЇ РЕКВІЗИТИ (КАРТКУ АБО ПОСИЛАННЯ НА БАНКУ) ---
+        const MY_CARD = "5232 4410 5100 3197";
+        const STAR_RATE = 0.76; // Ціна за 1 зірку в гривнях
+        // -----------------------------------------------------------------
+    </script>
+    <style>
+        :root {
+            --bg-dark: #090514;
+            --card-bg: #130b29;
+            --purple-main: #8b5cf6;
+            --purple-glow: #a855f7;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(139, 92, 246, 0.25);
+        }
 
-# --- НАЛАШТУВАННЯ (ЗАПОВНИ СВОЇ ДАНІ) ---
-BOT_TOKEN = "9006441667:AAFtPL4G_FZSW9ETwA9NNvdu-Xq7KFWQ8Eo"
-ADMIN_ID = 7576481952  # Твій числовий ID в Telegram (дізнатися можна у @userinfobot)
-WEBAPP_URL = "https://AtomanYT.github.io/frontline-stars/"
-# ----------------------------------------
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-logging.basicConfig(level=logging.INFO)
-bot = Bot(token=BOT_TOKEN)
-dp = Dispatcher()
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 90px;
+        }
 
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #1e1042 0%, #090514 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
 
-class OrderState(StatesGroup):
-    waiting_for_receipt = State()
+        .splash-logo {
+            width: 84px;
+            height: 84px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, var(--purple-main), #ec4899);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: 900;
+            box-shadow: 0 0 35px rgba(168, 85, 247, 0.6);
+            animation: pulse 1.5s infinite;
+            margin-bottom: 20px;
+        }
 
+        .splash-title {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #fff, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
 
-# Головна клавіатура з кнопкою відкриття фіолетового магазину
-def get_main_kb():
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [
-                KeyboardButton(
-                    text="⭐ Відкрити магазин FrontLine Stars",
-                    web_app=WebAppInfo(url=WEBAPP_URL),
-                )
-            ]
-        ],
-        resize_keyboard=True,
-    )
+        .splash-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+            margin-bottom: 28px;
+        }
 
+        .loader-bar {
+            width: 180px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
 
-@dp.message(CommandStart())
-async def cmd_start(message: types.Message):
-    await message.answer(
-        "👋 Вітаємо у **FrontLine Stars**!\n\n"
-        "Тут ти можеш купити Telegram Stars за вигідним курсом (0.76 ₴ / ⭐) без передачі даних від акаунта.\n\n"
-        "👇 Натисни кнопку нижче, щоб відкрити магазин:",
-        reply_markup=get_main_kb(),
-        parse_mode="Markdown",
-    )
+        .loader-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--purple-main), #ec4899);
+            box-shadow: 0 0 10px var(--purple-glow);
+            animation: loadProgress 1.6s ease-out forwards;
+        }
 
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
 
-# Отримання даних із Mini App після натискання "Відправити фото квитанції"
-@dp.message(F.web_app_data)
-async def handle_webapp_data(message: types.Message, state: FSMContext):
-    data = json.loads(message.web_app_data.data)
-    await state.update_data(order=data)
-    await state.set_state(OrderState.waiting_for_receipt)
+        @keyframes loadProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
 
-    await message.answer(
-        f"🧾 **Замовлення #{data['receipt']} створено!**\n\n"
-        f"👤 Отримувач: `{data['username']}`\n"
-        f"⭐ Кількість: **{data['stars']} зірок**\n"
-        f"💳 Сума до сплати: **{data['sum']} ₴**\n\n"
-        f"📸 **Тепер надішли у цей чат скріншот (фото) квитанції про оплату:**",
-        parse_mode="Markdown",
-    )
+        .container {
+            padding: 16px;
+            max-width: 480px;
+            margin: 0 auto;
+        }
 
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
 
-# Отримання фото квитанції від покупця та пересилка тобі (адміну)
-@dp.message(OrderState.waiting_for_receipt, F.photo)
-async def handle_receipt_photo(message: types.Message, state: FSMContext):
-    user_data = await state.get_data()
-    order = user_data.get("order")
-    photo_id = message.photo[-1].file_id
+        .brand-badge {
+            background: rgba(139, 92, 246, 0.2);
+            border: 1px solid var(--purple-main);
+            color: #d8b4fe;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
 
-    admin_kb = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="✅ Підтвердити і видати",
-                    callback_data=f"approve_{message.from_user.id}_{order['receipt']}_{order['stars']}_{order['username']}",
-                ),
-                InlineKeyboardButton(
-                    text="❌ Відхилити",
-                    callback_data=f"reject_{message.from_user.id}_{order['receipt']}",
-                ),
-            ]
-        ]
-    )
+        .banner {
+            background: linear-gradient(135deg, #3b0764 0%, #6b21a8 50%, #4c1d95 100%);
+            border: 1px solid rgba(216, 180, 254, 0.3);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 25px rgba(88, 28, 135, 0.35);
+        }
 
-    await bot.send_photo(
-        chat_id=ADMIN_ID,
-        photo=photo_id,
-        caption=(
-            f"🔔 **НОВА ОПЛАТА! Квитанція #{order['receipt']}**\n\n"
-            f"👤 Покупець: @{message.from_user.username or 'без_юзернейму'} (`{message.from_user.id}`)\n"
-            f"🎯 Кому зірки: `{order['username']}`\n"
-            f"⭐ Кількість: **{order['stars']} ⭐**\n"
-            f"💰 Сума: **{order['sum']} ₴**\n\n"
-            f"Перевір картку, відправ зірки через Fragment і натисни кнопку нижче:"
-        ),
-        reply_markup=admin_kb,
-        parse_mode="Markdown",
-    )
+        .banner h2 {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
 
-    await message.answer(
-        f"✅ **Квитанцію #{order['receipt']} прийнято на перевірку!**\n"
-        f"Зазвичай зарахування зірок займає 2–5 хвилин. Очікуй сповіщення про виконання.",
-        reply_markup=get_main_kb(),
-        parse_mode="Markdown",
-    )
-    await state.clear()
+        .banner p {
+            font-size: 13px;
+            color: #e9d5ff;
+        }
 
+        .section-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+            margin-top: 16px;
+            font-weight: 600;
+        }
 
-# Обробка твого натискання "✅ Підтвердити"
-@dp.callback_query(F.data.startswith("approve_"))
-async def approve_order(callback: types.CallbackQuery):
-    _, user_id, receipt, stars, target_user = callback.data.split("_", 4)
+        .input-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
 
-    await bot.send_message(
-        chat_id=int(user_id),
-        text=(
-            f"✅ **Замовлення #{receipt} виконано!**\n\n"
-            f"⭐ Нараховано: **{stars} Stars**\n"
-            f"👤 Отримувач: `{target_user}`\n"
-            f"Статус: **Оплачено та відправлено**\n\n"
-            f"Дякуємо, що обираєш **FrontLine Stars**! Будемо раді твоєму відгуку 💜"
-        ),
-        parse_mode="Markdown",
-    )
+        .input-box input {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            width: 100%;
+            outline: none;
+        }
 
-    await callback.message.edit_caption(
-        caption=callback.message.caption + "\n\n✅ **ПІДТВЕРДЖЕНО ТОБОЮ**",
-        parse_mode="Markdown",
-    )
-    await callback.answer("Чек відправлено клієнту!")
+        .you-tag {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 8px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
 
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
 
-# Обробка твого натискання "❌ Відхилити"
-@dp.callback_query(F.data.startswith("reject_"))
-async def reject_order(callback: types.CallbackQuery):
-    _, user_id, receipt = callback.data.split("_", 2)
+        .pack-card {
+            background: var(--card-bg);
+            border: 1.5px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
 
-    await bot.send_message(
-        chat_id=int(user_id),
-        text=(
-            f"❌ **Замовлення #{receipt} відхилено.**\n"
-            f"Оплата не надійшла або скріншот некоректний. Якщо сталася помилка — напиши в підтримку."
-        ),
-        parse_mode="Markdown",
-    )
+        .pack-card.active {
+            border-color: var(--purple-glow);
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.22) 0%, var(--card-bg) 100%);
+            box-shadow: 0 0 18px rgba(139, 92, 246, 0.25);
+        }
 
-    await callback.message.edit_caption(
-        caption=callback.message.caption + "\n\n❌ **ВІДХИЛЕНО**",
-        parse_mode="Markdown",
-    )
-    await callback.answer("Замовлення відхилено")
+        .pack-stars {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
 
+        .pack-price {
+            font-size: 14px;
+            color: #c084fc;
+            font-weight: 600;
+        }
 
-async def main():
-    await dp.start_polling(bot)
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(9, 5, 20, 0.9);
+            backdrop-filter: blur(12px);
+            padding: 14px 16px;
+            border-top: 1px solid var(--border-color);
+        }
 
+        .btn-primary {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            display: block;
+            background: linear-gradient(90deg, var(--purple-main), #9333ea);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(147, 51, 234, 0.45);
+        }
 
-if __name__ == "__main__":
-    asyncio.run(main())
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.open {
+            display: flex;
+        }
+
+        .modal-sheet {
+            background: #140c2b;
+            border-top: 1px solid var(--purple-main);
+            border-radius: 24px 24px 0 0;
+            width: 100%;
+            max-width: 480px;
+            padding: 22px 18px 28px;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .receipt-box {
+            background: #0b0618;
+            border: 1px dashed var(--purple-main);
+            border-radius: 14px;
+            padding: 14px;
+            margin: 14px 0;
+        }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .receipt-row:last-child { margin-bottom: 0; }
+
+        .card-copy {
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid var(--purple-main);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            margin-bottom: 14px;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            width: 100%;
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 12px;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <div class="splash-logo">FC</div>
+        <div class="splash-title">FrontLine Stars</div>
+        <div class="splash-sub">BY FRONTLINE CAPTURE</div>
+        <div class="loader-bar"><div class="loader-fill"></div></div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <strong style="font-size: 18px;">FrontLine Stars ⭐</strong>
+            <span class="brand-badge">0.76 ₴ / ⭐</span>
+        </div>
+
+        <div class="banner">
+            <h2>Зірки дешевше, ніж у ТГ ⚡</h2>
+            <p>Миттєва відправка без входу в акаунт. Перевірено ком'юніті FrontLine CAPTURE.</p>
+        </div>
+
+        <div class="section-label">Отримувач (@username)</div>
+        <div class="input-box">
+            <input type="text" id="username-input" placeholder="@username">
+            <span class="you-tag" id="me-btn">Мені</span>
+        </div>
+
+        <div class="section-label">Оберіть кількість зірок</div>
+        <div class="grid">
+            <div class="pack-card" data-stars="50">
+                <div class="pack-stars">⭐ 50</div>
+                <div class="pack-price">38.00 ₴</div>
+            </div>
+            <div class="pack-card active" data-stars="100">
+                <div class="pack-stars">⭐ 100</div>
+                <div class="pack-price">76.00 ₴</div>
+            </div>
+            <div class="pack-card" data-stars="250">
+                <div class="pack-stars">⭐ 250</div>
+                <div class="pack-price">190.00 ₴</div>
+            </div>
+            <div class="pack-card" data-stars="500">
+                <div class="pack-stars">⭐ 500</div>
+                <div class="pack-price">380.00 ₴</div>
+            </div>
+        </div>
+
+        <div class="section-label">Або своя кількість (від 50)</div>
+        <div class="input-box" style="margin-top: 10px;">
+            <input type="number" id="custom-stars" placeholder="Введіть кількість зірок..." min="50" max="50000">
+            <span style="color: #c084fc; font-weight: 700;" id="custom-price-preview"></span>
+        </div>
+    </div>
+
+    <div class="bottom-bar">
+        <button class="btn-primary" id="buy-btn">Купити 100 ⭐ за 76.00 ₴</button>
+    </div>
+
+    <div class="modal" id="pay-modal">
+        <div class="modal-sheet">
+            <h3 style="font-size: 19px; margin-bottom: 4px;">Оплата замовлення</h3>
+            <p style="font-size: 13px; color: var(--text-muted);">Перекажіть точну суму та надішліть скріншот квитанції</p>
+
+            <div class="receipt-box">
+                <div class="receipt-row">
+                    <span style="color: var(--text-muted);">Номер квитанції:</span>
+                    <strong style="color: #c084fc;" id="receipt-id">#FC-0000</strong>
+                </div>
+                <div class="receipt-row">
+                    <span style="color: var(--text-muted);">Отримувач:</span>
+                    <strong id="modal-user">@user</strong>
+                </div>
+                <div class="receipt-row">
+                    <span style="color: var(--text-muted);">Кількість:</span>
+                    <strong id="modal-stars">100 ⭐</strong>
+                </div>
+                <div class="receipt-row">
+                    <span style="color: var(--text-muted);">До сплати:</span>
+                    <strong style="color: #34d399; font-size: 16px;" id="modal-sum">76.00 ₴</strong>
+                </div>
+            </div>
+
+            <div class="card-copy" id="copy-card-btn">
+                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Натисніть, щоб скопіювати картку / Банку:</div>
+                <strong style="font-size: 16px; letter-spacing: 1px;" id="card-number"></strong>
+            </div>
+
+            <button class="btn-primary" id="send-receipt-btn">📸 Відправити фото квитанції</button>
+            <button class="btn-secondary" id="close-modal">Скасувати</button>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.setHeaderColor('#090514');
+
+        document.getElementById('card-number').innerText = MY_CARD;
+        let selectedStars = 100;
+        let currentReceipt = '';
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                splash.style.opacity = '0';
+                setTimeout(() => splash.style.visibility = 'hidden', 500);
+            }, 1700);
+        });
+
+        const userInput = document.getElementById('username-input');
+        const myUsername = tg.initDataUnsafe?.user?.username ? '@' + tg.initDataUnsafe.user.username : '';
+        if (myUsername) userInput.value = myUsername;
+
+        document.getElementById('me-btn').addEventListener('click', () => {
+            if (myUsername) userInput.value = myUsername;
+        });
+
+        function updateButton() {
+            const total = (selectedStars * STAR_RATE).toFixed(2);
+            document.getElementById('buy-btn').innerText = `Купити ${selectedStars} ⭐ за ${total} ₴`;
+        }
+
+        document.querySelectorAll('.pack-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.pack-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                document.getElementById('custom-stars').value = '';
+                document.getElementById('custom-price-preview').innerText = '';
+                selectedStars = parseInt(card.dataset.stars);
+                updateButton();
+            });
+        });
+
+        document.getElementById('custom-stars').addEventListener('input', (e) => {
+            let val = parseInt(e.target.value);
+            if (val >= 50) {
+                document.querySelectorAll('.pack-card').forEach(c => c.classList.remove('active'));
+                selectedStars = val;
+                document.getElementById('custom-price-preview').innerText = (val * STAR_RATE).toFixed(2) + ' ₴';
+                updateButton();
+            }
+        });
+
+        document.getElementById('buy-btn').addEventListener('click', () => {
+            let targetUser = userInput.value.trim();
+            if (!targetUser) {
+                alert('Введіть @username отримувача!');
+                return;
+            }
+            if (!targetUser.startsWith('@')) targetUser = '@' + targetUser;
+
+            currentReceipt = 'FC-' + Math.floor(1000 + Math.random() * 9000);
+            const total = (selectedStars * STAR_RATE).toFixed(2);
+
+            document.getElementById('receipt-id').innerText = '#' + currentReceipt;
+            document.getElementById('modal-user').innerText = targetUser;
+            document.getElementById('modal-stars').innerText = selectedStars + ' ⭐';
+            document.getElementById('modal-sum').innerText = total + ' ₴';
+            document.getElementById('pay-modal').classList.add('open');
+        });
+
+        document.getElementById('close-modal').addEventListener('click', () => {
+            document.getElementById('pay-modal').classList.remove('open');
+        });
+
+        document.getElementById('copy-card-btn').addEventListener('click', () => {
+            navigator.clipboard.writeText(MY_CARD);
+            tg.showAlert('Реквізити скопійовано!');
+        });
+
+        document.getElementById('send-receipt-btn').addEventListener('click', () => {
+            const payload = {
+                receipt: currentReceipt,
+                username: document.getElementById('modal-user').innerText,
+                stars: selectedStars,
+                sum: (selectedStars * STAR_RATE).toFixed(2)
+            };
+            tg.sendData(JSON.stringify(payload));
+        });
+    </script>
+</body>
+</html>
