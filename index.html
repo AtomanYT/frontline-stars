@@ -6,10 +6,10 @@
     <title>FrontLine Stars</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
-        // --- ВПИШИ СЮДИ СВОЇ РЕКВІЗИТИ (КАРТКУ АБО ПОСИЛАННЯ НА БАНКУ) ---
+        // --- ВПИШИ СЮДИ СВОЇ РЕКВІЗИТИ ---
         const MY_CARD = "5232 4410 5100 3197";
-        const STAR_RATE = 0.76; // Ціна за 1 зірку в гривнях
-        // -----------------------------------------------------------------
+        const STAR_RATE = 0.76;
+        // -----------------------------------
     </script>
     <style>
         :root {
@@ -22,302 +22,73 @@
             --border-color: rgba(139, 92, 246, 0.25);
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            min-height: 100vh;
-            overflow-x: hidden;
-            padding-bottom: 90px;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; overflow-x: hidden; padding-bottom: 95px; }
 
         #splash-screen {
-            position: fixed;
-            inset: 0;
-            background: radial-gradient(circle at center, #1e1042 0%, #090514 100%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            transition: opacity 0.5s ease, visibility 0.5s ease;
+            position: fixed; inset: 0; background: radial-gradient(circle at center, #1e1042 0%, #090514 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.4s ease;
         }
-
         .splash-logo {
-            width: 84px;
-            height: 84px;
-            border-radius: 22px;
-            background: linear-gradient(135deg, var(--purple-main), #ec4899);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 36px;
-            font-weight: 900;
-            box-shadow: 0 0 35px rgba(168, 85, 247, 0.6);
-            animation: pulse 1.5s infinite;
-            margin-bottom: 20px;
+            width: 84px; height: 84px; border-radius: 22px; background: linear-gradient(135deg, var(--purple-main), #ec4899);
+            display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 900;
+            box-shadow: 0 0 35px rgba(168, 85, 247, 0.6); animation: pulse 1.5s infinite; margin-bottom: 20px;
         }
+        .splash-title { font-size: 22px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; background: linear-gradient(90deg, #fff, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px; }
+        .splash-sub { font-size: 12px; color: var(--text-muted); letter-spacing: 2px; margin-bottom: 28px; }
+        .loader-bar { width: 180px; height: 4px; background: rgba(255, 255, 255, 0.1); border-radius: 4px; overflow: hidden; }
+        .loader-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--purple-main), #ec4899); animation: loadProgress 1.3s ease-out forwards; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+        @keyframes loadProgress { 0% { width: 0%; } 100% { width: 100%; } }
 
-        .splash-title {
-            font-size: 22px;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-            background: linear-gradient(90deg, #fff, #c084fc);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: 6px;
-        }
-
-        .splash-sub {
-            font-size: 12px;
-            color: var(--text-muted);
-            letter-spacing: 2px;
-            margin-bottom: 28px;
-        }
-
-        .loader-bar {
-            width: 180px;
-            height: 4px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 4px;
-            overflow: hidden;
-        }
-
-        .loader-fill {
-            width: 0%;
-            height: 100%;
-            background: linear-gradient(90deg, var(--purple-main), #ec4899);
-            box-shadow: 0 0 10px var(--purple-glow);
-            animation: loadProgress 1.6s ease-out forwards;
-        }
-
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.06); }
-        }
-
-        @keyframes loadProgress {
-            0% { width: 0%; }
-            100% { width: 100%; }
-        }
-
-        .container {
-            padding: 16px;
-            max-width: 480px;
-            margin: 0 auto;
-        }
-
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 18px;
-        }
-
-        .brand-badge {
-            background: rgba(139, 92, 246, 0.2);
-            border: 1px solid var(--purple-main);
-            color: #d8b4fe;
-            padding: 4px 10px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 700;
-        }
+        .container { padding: 16px; max-width: 480px; margin: 0 auto; }
+        .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .lang-switch { display: flex; gap: 4px; background: var(--card-bg); padding: 3px; border-radius: 10px; border: 1px solid var(--border-color); }
+        .lang-btn { background: transparent; border: none; color: var(--text-muted); font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 7px; cursor: pointer; }
+        .lang-btn.active { background: var(--purple-main); color: #fff; }
 
         .banner {
             background: linear-gradient(135deg, #3b0764 0%, #6b21a8 50%, #4c1d95 100%);
-            border: 1px solid rgba(216, 180, 254, 0.3);
-            border-radius: 18px;
-            padding: 18px;
-            margin-bottom: 18px;
-            box-shadow: 0 8px 25px rgba(88, 28, 135, 0.35);
+            border: 1px solid rgba(216, 180, 254, 0.3); border-radius: 18px; padding: 16px; margin-bottom: 16px;
         }
+        .banner h2 { font-size: 19px; font-weight: 800; margin-bottom: 4px; }
+        .banner p { font-size: 12.5px; color: #e9d5ff; }
 
-        .banner h2 {
-            font-size: 20px;
-            font-weight: 800;
-            margin-bottom: 4px;
+        .section-label { font-size: 11.5px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.8px; margin-bottom: 8px; margin-top: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+
+        .recipient-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+        .rec-tab { flex: 1; background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-muted); padding: 9px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; }
+        .rec-tab.active { border-color: var(--purple-glow); background: rgba(139, 92, 246, 0.2); color: #fff; }
+
+        .user-preview-box {
+            background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 10px 14px;
+            display: flex; align-items: center; gap: 12px;
         }
-
-        .banner p {
-            font-size: 13px;
-            color: #e9d5ff;
+        .avatar-circle {
+            width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #ec4899);
+            display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #fff; overflow: hidden; flex-shrink: 0;
         }
+        .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+        .user-preview-box input { background: transparent; border: none; color: #fff; font-size: 15px; width: 100%; outline: none; font-weight: 600; }
 
-        .section-label {
-            font-size: 12px;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            letter-spacing: 0.8px;
-            margin-bottom: 8px;
-            margin-top: 16px;
-            font-weight: 600;
-        }
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .pack-card { background: var(--card-bg); border: 1.5px solid var(--border-color); border-radius: 16px; padding: 14px; cursor: pointer; transition: 0.2s; }
+        .pack-card.active { border-color: var(--purple-glow); background: linear-gradient(180deg, rgba(139, 92, 246, 0.22) 0%, var(--card-bg) 100%); box-shadow: 0 0 18px rgba(139, 92, 246, 0.25); }
+        .pack-stars { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+        .pack-price { font-size: 14px; color: #c084fc; font-weight: 600; }
 
-        .input-box {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 12px 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
+        .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(9, 5, 20, 0.92); backdrop-filter: blur(12px); padding: 14px 16px; border-top: 1px solid var(--border-color); }
+        .btn-primary { width: 100%; max-width: 480px; margin: 0 auto; display: block; background: linear-gradient(90deg, var(--purple-main), #9333ea); color: #fff; border: none; border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 20px rgba(147, 51, 234, 0.45); }
 
-        .input-box input {
-            background: transparent;
-            border: none;
-            color: #fff;
-            font-size: 16px;
-            width: 100%;
-            outline: none;
-        }
-
-        .you-tag {
-            background: rgba(16, 185, 129, 0.15);
-            color: #34d399;
-            font-size: 11px;
-            padding: 3px 8px;
-            border-radius: 8px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-        }
-
-        .pack-card {
-            background: var(--card-bg);
-            border: 1.5px solid var(--border-color);
-            border-radius: 16px;
-            padding: 14px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .pack-card.active {
-            border-color: var(--purple-glow);
-            background: linear-gradient(180deg, rgba(139, 92, 246, 0.22) 0%, var(--card-bg) 100%);
-            box-shadow: 0 0 18px rgba(139, 92, 246, 0.25);
-        }
-
-        .pack-stars {
-            font-size: 18px;
-            font-weight: 800;
-            margin-bottom: 4px;
-        }
-
-        .pack-price {
-            font-size: 14px;
-            color: #c084fc;
-            font-weight: 600;
-        }
-
-        .bottom-bar {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: rgba(9, 5, 20, 0.9);
-            backdrop-filter: blur(12px);
-            padding: 14px 16px;
-            border-top: 1px solid var(--border-color);
-        }
-
-        .btn-primary {
-            width: 100%;
-            max-width: 480px;
-            margin: 0 auto;
-            display: block;
-            background: linear-gradient(90deg, var(--purple-main), #9333ea);
-            color: #fff;
-            border: none;
-            border-radius: 14px;
-            padding: 15px;
-            font-size: 16px;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: 0 4px 20px rgba(147, 51, 234, 0.45);
-        }
-
-        .modal {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.8);
-            backdrop-filter: blur(6px);
-            display: none;
-            align-items: flex-end;
-            justify-content: center;
-            z-index: 1000;
-        }
-
-        .modal.open {
-            display: flex;
-        }
-
-        .modal-sheet {
-            background: #140c2b;
-            border-top: 1px solid var(--purple-main);
-            border-radius: 24px 24px 0 0;
-            width: 100%;
-            max-width: 480px;
-            padding: 22px 18px 28px;
-            animation: slideUp 0.3s ease;
-        }
-
-        @keyframes slideUp {
-            from { transform: translateY(100%); }
-            to { transform: translateY(0); }
-        }
-
-        .receipt-box {
-            background: #0b0618;
-            border: 1px dashed var(--purple-main);
-            border-radius: 14px;
-            padding: 14px;
-            margin: 14px 0;
-        }
-
-        .receipt-row {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-
+        .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(6px); display: none; align-items: flex-end; justify-content: center; z-index: 1000; }
+        .modal.open { display: flex; }
+        .modal-sheet { background: #140c2b; border-top: 1px solid var(--purple-main); border-radius: 24px 24px 0 0; width: 100%; max-width: 480px; padding: 22px 18px 28px; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .receipt-box { background: #0b0618; border: 1px dashed var(--purple-main); border-radius: 14px; padding: 14px; margin: 14px 0; }
+        .receipt-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
         .receipt-row:last-child { margin-bottom: 0; }
-
-        .card-copy {
-            background: rgba(139, 92, 246, 0.15);
-            border: 1px solid var(--purple-main);
-            border-radius: 12px;
-            padding: 12px;
-            text-align: center;
-            margin-bottom: 14px;
-            cursor: pointer;
-        }
-
-        .btn-secondary {
-            width: 100%;
-            background: transparent;
-            color: var(--text-muted);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 12px;
-            margin-top: 8px;
-            font-size: 14px;
-        }
+        .card-copy { background: rgba(139, 92, 246, 0.15); border: 1px solid var(--purple-main); border-radius: 12px; padding: 12px; text-align: center; margin-bottom: 14px; cursor: pointer; }
+        .btn-secondary { width: 100%; background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 14px; padding: 12px; margin-top: 8px; font-size: 14px; }
     </style>
 </head>
 <body>
@@ -332,43 +103,40 @@
     <div class="container">
         <div class="header">
             <strong style="font-size: 18px;">FrontLine Stars ⭐</strong>
-            <span class="brand-badge">0.76 ₴ / ⭐</span>
+            <div class="lang-switch">
+                <button class="lang-btn active" data-lang="uk">UA</button>
+                <button class="lang-btn" data-lang="ru">RU</button>
+                <button class="lang-btn" data-lang="en">EN</button>
+            </div>
         </div>
 
         <div class="banner">
-            <h2>Зірки дешевше, ніж у ТГ ⚡</h2>
-            <p>Миттєва відправка без входу в акаунт. Перевірено ком'юніті FrontLine CAPTURE.</p>
+            <h2 id="t-banner-title">Зірки дешевше, ніж у ТГ ⚡</h2>
+            <p id="t-banner-sub">Миттєва відправка без входу в акаунт. Перевірено FrontLine CAPTURE.</p>
         </div>
 
-        <div class="section-label">Отримувач (@username)</div>
-        <div class="input-box">
+        <div class="section-label"><span id="t-rec-label">Отримувач</span><span style="color:#c084fc;">0.76 ₴ / ⭐</span></div>
+        <div class="recipient-tabs">
+            <div class="rec-tab active" id="tab-me">👤 Мені</div>
+            <div class="rec-tab" id="tab-friend">🎁 Другу</div>
+        </div>
+
+        <div class="user-preview-box">
+            <div class="avatar-circle" id="avatar-box">FC</div>
             <input type="text" id="username-input" placeholder="@username">
-            <span class="you-tag" id="me-btn">Мені</span>
         </div>
 
-        <div class="section-label">Оберіть кількість зірок</div>
+        <div class="section-label" id="t-pack-label">Оберіть кількість зірок</div>
         <div class="grid">
-            <div class="pack-card" data-stars="50">
-                <div class="pack-stars">⭐ 50</div>
-                <div class="pack-price">38.00 ₴</div>
-            </div>
-            <div class="pack-card active" data-stars="100">
-                <div class="pack-stars">⭐ 100</div>
-                <div class="pack-price">76.00 ₴</div>
-            </div>
-            <div class="pack-card" data-stars="250">
-                <div class="pack-stars">⭐ 250</div>
-                <div class="pack-price">190.00 ₴</div>
-            </div>
-            <div class="pack-card" data-stars="500">
-                <div class="pack-stars">⭐ 500</div>
-                <div class="pack-price">380.00 ₴</div>
-            </div>
+            <div class="pack-card" data-stars="50"><div class="pack-stars">⭐ 50</div><div class="pack-price">38.00 ₴</div></div>
+            <div class="pack-card active" data-stars="100"><div class="pack-stars">⭐ 100</div><div class="pack-price">76.00 ₴</div></div>
+            <div class="pack-card" data-stars="250"><div class="pack-stars">⭐ 250</div><div class="pack-price">190.00 ₴</div></div>
+            <div class="pack-card" data-stars="500"><div class="pack-stars">⭐ 500</div><div class="pack-price">380.00 ₴</div></div>
         </div>
 
-        <div class="section-label">Або своя кількість (від 50)</div>
-        <div class="input-box" style="margin-top: 10px;">
-            <input type="number" id="custom-stars" placeholder="Введіть кількість зірок..." min="50" max="50000">
+        <div class="section-label" id="t-custom-label">Або своя кількість (від 50)</div>
+        <div class="user-preview-box" style="margin-top: 6px;">
+            <input type="number" id="custom-stars" placeholder="50 - 50000" min="50" max="50000">
             <span style="color: #c084fc; font-weight: 700;" id="custom-price-preview"></span>
         </div>
     </div>
@@ -379,30 +147,18 @@
 
     <div class="modal" id="pay-modal">
         <div class="modal-sheet">
-            <h3 style="font-size: 19px; margin-bottom: 4px;">Оплата замовлення</h3>
-            <p style="font-size: 13px; color: var(--text-muted);">Перекажіть точну суму та надішліть скріншот квитанції</p>
+            <h3 style="font-size: 19px; margin-bottom: 4px;" id="t-modal-title">Оплата замовлення</h3>
+            <p style="font-size: 13px; color: var(--text-muted);" id="t-modal-sub">Перекажіть точну суму та надішліть фото квитанції</p>
 
             <div class="receipt-box">
-                <div class="receipt-row">
-                    <span style="color: var(--text-muted);">Номер квитанції:</span>
-                    <strong style="color: #c084fc;" id="receipt-id">#FC-0000</strong>
-                </div>
-                <div class="receipt-row">
-                    <span style="color: var(--text-muted);">Отримувач:</span>
-                    <strong id="modal-user">@user</strong>
-                </div>
-                <div class="receipt-row">
-                    <span style="color: var(--text-muted);">Кількість:</span>
-                    <strong id="modal-stars">100 ⭐</strong>
-                </div>
-                <div class="receipt-row">
-                    <span style="color: var(--text-muted);">До сплати:</span>
-                    <strong style="color: #34d399; font-size: 16px;" id="modal-sum">76.00 ₴</strong>
-                </div>
+                <div class="receipt-row"><span style="color: var(--text-muted);" id="t-r-id">Номер квитанції:</span><strong style="color: #c084fc;" id="receipt-id">#FC-0000</strong></div>
+                <div class="receipt-row"><span style="color: var(--text-muted);" id="t-r-user">Отримувач:</span><strong id="modal-user">@user</strong></div>
+                <div class="receipt-row"><span style="color: var(--text-muted);" id="t-r-stars">Кількість:</span><strong id="modal-stars">100 ⭐</strong></div>
+                <div class="receipt-row"><span style="color: var(--text-muted);" id="t-r-sum">До сплати:</span><strong style="color: #34d399; font-size: 16px;" id="modal-sum">76.00 ₴</strong></div>
             </div>
 
             <div class="card-copy" id="copy-card-btn">
-                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Натисніть, щоб скопіювати картку / Банку:</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;" id="t-copy-hint">Натисніть, щоб скопіювати картку:</div>
                 <strong style="font-size: 16px; letter-spacing: 1px;" id="card-number"></strong>
             </div>
 
@@ -419,26 +175,120 @@
         document.getElementById('card-number').innerText = MY_CARD;
         let selectedStars = 100;
         let currentReceipt = '';
+        let currentLang = 'uk';
 
-        window.addEventListener('load', () => {
-            setTimeout(() => {
-                const splash = document.getElementById('splash-screen');
-                splash.style.opacity = '0';
-                setTimeout(() => splash.style.visibility = 'hidden', 500);
-            }, 1700);
+        const i18n = {
+            uk: {
+                bannerTitle: "Зірки дешевше, ніж у ТГ ⚡",
+                bannerSub: "Миттєва відправка без входу в акаунт. Перевірено FrontLine CAPTURE.",
+                recLabel: "Отримувач", tabMe: "👤 Мені", tabFriend: "🎁 Другу",
+                packLabel: "Оберіть кількість зірок", customLabel: "Або своя кількість (від 50)",
+                buyBtn: (s, p) => `Купити ${s} ⭐ за ${p} ₴`,
+                modalTitle: "Оплата замовлення", modalSub: "Перекажіть точну суму та надішліть фото квитанції",
+                rId: "Номер квитанції:", rUser: "Отримувач:", rStars: "Кількість:", rSum: "До сплати:",
+                copyHint: "Натисніть, щоб скопіювати картку:", sendBtn: "📸 Відправити фото квитанції", cancel: "Скасувати"
+            },
+            ru: {
+                bannerTitle: "Звёзды дешевле, чем в ТГ ⚡",
+                bannerSub: "Мгновенная отправка без входа в аккаунт. Проверено FrontLine CAPTURE.",
+                recLabel: "Получатель", tabMe: "👤 Мне", tabFriend: "🎁 Другу",
+                packLabel: "Выберите количество звёзд", customLabel: "Или своё количество (от 50)",
+                buyBtn: (s, p) => `Купить ${s} ⭐ за ${p} ₴`,
+                modalTitle: "Оплата заказа", modalSub: "Переведите точную сумму и отправьте фото квитанции",
+                rId: "Номер квитанции:", rUser: "Получатель:", rStars: "Количество:", rSum: "К оплате:",
+                copyHint: "Нажмите, чтобы скопировать карту:", sendBtn: "📸 Отправить фото квитанции", cancel: "Отмена"
+            },
+            en: {
+                bannerTitle: "Stars cheaper than in TG ⚡",
+                bannerSub: "Instant delivery without account login. Verified by FrontLine CAPTURE.",
+                recLabel: "Recipient", tabMe: "👤 For me", tabFriend: "🎁 For friend",
+                packLabel: "Select amount of Stars", customLabel: "Or custom amount (min 50)",
+                buyBtn: (s, p) => `Buy ${s} ⭐ for ${p} ₴`,
+                modalTitle: "Order Payment", modalSub: "Transfer exact amount and send receipt screenshot",
+                rId: "Receipt ID:", rUser: "Recipient:", rStars: "Amount:", rSum: "Total:",
+                copyHint: "Tap to copy card number:", sendBtn: "📸 Send receipt photo", cancel: "Cancel"
+            }
+        };
+
+        setTimeout(() => {
+            const splash = document.getElementById('splash-screen');
+            if (splash) { splash.style.opacity = '0'; setTimeout(() => splash.style.display = 'none', 400); }
+        }, 1400);
+
+        const user = tg.initDataUnsafe?.user;
+        const myUsername = user?.username ? '@' + user.username : '';
+        const myPhoto = user?.photo_url || '';
+        const userInput = document.getElementById('username-input');
+        const avatarBox = document.getElementById('avatar-box');
+
+        function setMeMode() {
+            document.getElementById('tab-me').classList.add('active');
+            document.getElementById('tab-friend').classList.remove('active');
+            userInput.value = myUsername;
+            if (myPhoto) {
+                avatarBox.innerHTML = `<img src="${myPhoto}" alt="avatar">`;
+            } else {
+                const letter = (user?.first_name || 'U')[0].toUpperCase();
+                avatarBox.innerHTML = letter;
+            }
+        }
+
+        function setFriendMode() {
+            document.getElementById('tab-friend').classList.add('active');
+            document.getElementById('tab-me').classList.remove('active');
+            userInput.value = '';
+            userInput.focus();
+            avatarBox.innerHTML = '🎁';
+        }
+
+        setMeMode();
+        document.getElementById('tab-me').addEventListener('click', setMeMode);
+        document.getElementById('tab-friend').addEventListener('click', setFriendMode);
+
+        userInput.addEventListener('input', () => {
+            const val = userInput.value.replace('@', '').trim();
+            if (val.toLowerCase() === (user?.username || '').toLowerCase() && myPhoto) {
+                avatarBox.innerHTML = `<img src="${myPhoto}" alt="avatar">`;
+            } else if (val.length > 0) {
+                avatarBox.innerHTML = val[0].toUpperCase();
+            } else {
+                avatarBox.innerHTML = '🎁';
+            }
         });
 
-        const userInput = document.getElementById('username-input');
-        const myUsername = tg.initDataUnsafe?.user?.username ? '@' + tg.initDataUnsafe.user.username : '';
-        if (myUsername) userInput.value = myUsername;
+        function applyLang(lang) {
+            currentLang = lang;
+            const t = i18n[lang];
+            document.getElementById('t-banner-title').innerText = t.bannerTitle;
+            document.getElementById('t-banner-sub').innerText = t.bannerSub;
+            document.getElementById('t-rec-label').innerText = t.recLabel;
+            document.getElementById('tab-me').innerText = t.tabMe;
+            document.getElementById('tab-friend').innerText = t.tabFriend;
+            document.getElementById('t-pack-label').innerText = t.packLabel;
+            document.getElementById('t-custom-label').innerText = t.customLabel;
+            document.getElementById('t-modal-title').innerText = t.modalTitle;
+            document.getElementById('t-modal-sub').innerText = t.modalSub;
+            document.getElementById('t-r-id').innerText = t.rId;
+            document.getElementById('t-r-user').innerText = t.rUser;
+            document.getElementById('t-r-stars').innerText = t.rStars;
+            document.getElementById('t-r-sum').innerText = t.rSum;
+            document.getElementById('t-copy-hint').innerText = t.copyHint;
+            document.getElementById('send-receipt-btn').innerText = t.sendBtn;
+            document.getElementById('close-modal').innerText = t.cancel;
+            updateButton();
+        }
 
-        document.getElementById('me-btn').addEventListener('click', () => {
-            if (myUsername) userInput.value = myUsername;
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                applyLang(btn.dataset.lang);
+            });
         });
 
         function updateButton() {
             const total = (selectedStars * STAR_RATE).toFixed(2);
-            document.getElementById('buy-btn').innerText = `Купити ${selectedStars} ⭐ за ${total} ₴`;
+            document.getElementById('buy-btn').innerText = i18n[currentLang].buyBtn(selectedStars, total);
         }
 
         document.querySelectorAll('.pack-card').forEach(card => {
@@ -464,10 +314,7 @@
 
         document.getElementById('buy-btn').addEventListener('click', () => {
             let targetUser = userInput.value.trim();
-            if (!targetUser) {
-                alert('Введіть @username отримувача!');
-                return;
-            }
+            if (!targetUser) { alert('Enter @username!'); return; }
             if (!targetUser.startsWith('@')) targetUser = '@' + targetUser;
 
             currentReceipt = 'FC-' + Math.floor(1000 + Math.random() * 9000);
@@ -480,23 +327,17 @@
             document.getElementById('pay-modal').classList.add('open');
         });
 
-        document.getElementById('close-modal').addEventListener('click', () => {
-            document.getElementById('pay-modal').classList.remove('open');
-        });
-
-        document.getElementById('copy-card-btn').addEventListener('click', () => {
-            navigator.clipboard.writeText(MY_CARD);
-            tg.showAlert('Реквізити скопійовано!');
-        });
+        document.getElementById('close-modal').addEventListener('click', () => document.getElementById('pay-modal').classList.remove('open'));
+        document.getElementById('copy-card-btn').addEventListener('click', () => { navigator.clipboard.writeText(MY_CARD); tg.showAlert('Copied!'); });
 
         document.getElementById('send-receipt-btn').addEventListener('click', () => {
-            const payload = {
+            tg.sendData(JSON.stringify({
                 receipt: currentReceipt,
                 username: document.getElementById('modal-user').innerText,
                 stars: selectedStars,
-                sum: (selectedStars * STAR_RATE).toFixed(2)
-            };
-            tg.sendData(JSON.stringify(payload));
+                sum: (selectedStars * STAR_RATE).toFixed(2),
+                lang: currentLang
+            }));
         });
     </script>
 </body>
