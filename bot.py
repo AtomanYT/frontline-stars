@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import io
 import json
 import logging
@@ -29,9 +30,8 @@ logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
-# Просте сховище замовлень у пам'яті (історія замовлень користувачів)
-ORDERS_DB = {}  # {user_id: [ {receipt, username, stars, sum, status, date} ]}
-USER_LANG = {}  # {user_id: 'uk' | 'ru' | 'en'}
+ORDERS_DB = {}
+USER_LANG = {}
 
 class OrderState(StatesGroup):
     waiting_for_receipt = State()
@@ -41,29 +41,25 @@ def get_lang(user_id):
 
 def get_main_kb(lang="uk"):
     texts = {
-        "uk": ("⭐ Магазин", "📦 Мої замовлення", "🌐 Мова"),
-        "ru": ("⭐ Магазин", "📦 Мои заказы", "🌐 Язык"),
-        "en": ("⭐ Store", "📦 My Orders", "🌐 Language"),
+        "uk": ("⭐ Відкрити FrontLine Stars", "🌐 Мова"),
+        "ru": ("⭐ Открыть FrontLine Stars", "🌐 Язык"),
+        "en": ("⭐ Open FrontLine Stars", "🌐 Language"),
     }
-    t_shop, t_orders, t_lang = texts.get(lang, texts["uk"])
+    t_shop, t_lang = texts.get(lang, texts["uk"])
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text=t_shop, web_app=WebAppInfo(url=WEBAPP_URL))],
-            [KeyboardButton(text=t_orders), KeyboardButton(text=t_lang)],
+            [KeyboardButton(text=t_lang)],
         ],
         resize_keyboard=True,
     )
 
-# Генерація красивого PNG-чека як на скріншоті
 def generate_receipt_image(receipt_id: str, stars: str, target_user: str, amount: str) -> bytes:
     w, h = 640, 740
     img = Image.new("RGB", (w, h), color=(15, 10, 28))
     draw = ImageDraw.Draw(img)
-
-    # Фіолетова рамка
     draw.rounded_rectangle([24, 24, w - 24, h - 24], radius=32, fill=(24, 16, 44), outline=(139, 92, 246), width=3)
 
-    # Зелене коло з галочкою зверху
     cx, cy = w // 2, 115
     draw.ellipse([cx - 44, cy - 44, cx + 44, cy + 44], fill=(16, 185, 129))
     draw.line([(cx - 18, cy), (cx - 4, cy + 16), (cx + 22, cy - 16)], fill=(255, 255, 255), width=7)
@@ -74,7 +70,6 @@ def generate_receipt_image(receipt_id: str, stars: str, target_user: str, amount
 
     draw.text((w // 2, 195), "PAYMENT COMPLETED", fill=(255, 255, 255), anchor="mm", font=font_lg)
     draw.text((w // 2, 235), f"Order #{receipt_id}", fill=(168, 85, 247), anchor="mm", font=font_md)
-
     draw.line([(60, 275), (w - 60, 275)], fill=(60, 40, 100), width=2)
 
     rows = [
@@ -104,13 +99,12 @@ def generate_receipt_image(receipt_id: str, stars: str, target_user: str, amount
 async def cmd_start(message: types.Message):
     lang = get_lang(message.from_user.id)
     welcome = {
-        "uk": "👋 Вітаємо у **FrontLine Stars**!\n\nКупуй Telegram Stars за вигідним курсом (0.76 ₴ / ⭐).\n👇 Тисни **⭐ Магазин** внизу:",
-        "ru": "👋 Добро пожаловать в **FrontLine Stars**!\n\nПокупай Telegram Stars по выгодному курсу (0.76 ₴ / ⭐).\n👇 Жми **⭐ Магазин** внизу:",
-        "en": "👋 Welcome to **FrontLine Stars**!\n\nBuy Telegram Stars at the best rate (0.76 ₴ / ⭐).\n👇 Tap **⭐ Store** below:",
+        "uk": "👋 Вітаємо у **FrontLine Stars**!\n\nКупуй Telegram Stars за вигідним курсом (0.76 ₴ / ⭐).\n👇 Тисни кнопку нижче, щоб відкрити магазин:",
+        "ru": "👋 Добро пожаловать в **FrontLine Stars**!\n\nПокупай Telegram Stars по выгодному курсу (0.76 ₴ / ⭐).\n👇 Жми кнопку ниже, чтобы открыть магазин:",
+        "en": "👋 Welcome to **FrontLine Stars**!\n\nBuy Telegram Stars at the best rate (0.76 ₴ / ⭐).\n👇 Tap below to open the store:",
     }
     await message.answer(welcome[lang], reply_markup=get_main_kb(lang), parse_mode="Markdown")
 
-# Вибір мови
 @dp.message(F.text.in_(["🌐 Мова", "🌐 Язык", "🌐 Language"]))
 async def choose_lang(message: types.Message):
     kb = InlineKeyboardMarkup(inline_keyboard=[[
@@ -128,53 +122,12 @@ async def set_lang_cb(callback: types.CallbackQuery):
     await callback.message.answer(done[lang], reply_markup=get_main_kb(lang))
     await callback.answer()
 
-# Мої замовлення
-@dp.message(F.text.in_(["📦 Мої замовлення", "📦 Мои заказы", "📦 My Orders"]))
-async def my_orders(message: types.Message):
-    uid = message.from_user.id
-    lang = get_lang(uid)
-    orders = ORDERS_DB.get(uid, [])
-    if not orders:
-        empty = {"uk": "📭 У тебе ще немає замовлень.", "ru": "📭 У тебя пока нет заказов.", "en": "📭 You have no orders yet."}
-        await message.answer(empty[lang])
-        return
-
-    lines = ["📦 **Історія замовлень / Orders:**\n"]
-    buttons = []
-    for o in orders[-5:]:
-        lines.append(f"• `#{o['receipt']}` — **{o['stars']} ⭐** ({o['sum']} ₴) → {o['status']}")
-        if o["status"] == "✅ Виконано":
-            buttons.append([InlineKeyboardButton(
-                text=f"🧾 Чек #{o['receipt']}",
-                callback_data=f"getreceipt_{o['receipt']}_{o['stars']}_{o['username']}_{o['sum']}"
-            )])
-    kb = InlineKeyboardMarkup(inline_keyboard=buttons) if buttons else None
-    await message.answer("\n".join(lines), reply_markup=kb, parse_mode="Markdown")
-
-# Видача чека по кнопці
-@dp.callback_query(F.data.startswith("getreceipt_"))
-async def send_receipt_again(callback: types.CallbackQuery):
-    _, receipt, stars, target_user, amount = callback.data.split("_", 4)
-    png_bytes = generate_receipt_image(receipt, stars, target_user, amount)
-    photo = BufferedInputFile(png_bytes, filename=f"receipt_{receipt}.png")
-    await callback.message.answer_photo(photo=photo, caption=f"🧾 Чек по замовленню **#{receipt}**", parse_mode="Markdown")
-    await callback.answer()
-
-# Отримання замовлення з Mini App
 @dp.message(F.web_app_data)
 async def handle_webapp_data(message: types.Message, state: FSMContext):
     data = json.loads(message.web_app_data.data)
     uid = message.from_user.id
     if "lang" in data:
         USER_LANG[uid] = data["lang"]
-
-    ORDERS_DB.setdefault(uid, []).append({
-        "receipt": data["receipt"],
-        "username": data["username"],
-        "stars": data["stars"],
-        "sum": data["sum"],
-        "status": "⏳ Очікує оплату",
-    })
 
     await state.update_data(order=data)
     await state.set_state(OrderState.waiting_for_receipt)
@@ -186,17 +139,12 @@ async def handle_webapp_data(message: types.Message, state: FSMContext):
         parse_mode="Markdown",
     )
 
-# Прийом скріншота оплати
 @dp.message(OrderState.waiting_for_receipt, F.photo)
 async def handle_receipt_photo(message: types.Message, state: FSMContext):
     user_data = await state.get_data()
     order = user_data.get("order")
     uid = message.from_user.id
     photo_id = message.photo[-1].file_id
-
-    for o in ORDERS_DB.get(uid, []):
-        if o["receipt"] == order["receipt"]:
-            o["status"] = "🔍 На перевірці"
 
     admin_kb = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(
@@ -226,15 +174,10 @@ async def handle_receipt_photo(message: types.Message, state: FSMContext):
     )
     await state.clear()
 
-# Підтвердження адміном -> Відправка PNG-чека + Кнопки відгуку
 @dp.callback_query(F.data.startswith("approve_"))
 async def approve_order(callback: types.CallbackQuery):
     _, user_id, receipt, stars, target_user, amount = callback.data.split("_", 5)
     uid = int(user_id)
-
-    for o in ORDERS_DB.get(uid, []):
-        if o["receipt"] == receipt:
-            o["status"] = "✅ Виконано"
 
     png_bytes = generate_receipt_image(receipt, stars, target_user, amount)
     photo = BufferedInputFile(png_bytes, filename=f"receipt_{receipt}.png")
@@ -277,12 +220,40 @@ async def reject_order(callback: types.CallbackQuery):
     await callback.message.edit_caption(caption=callback.message.caption + "\n\n❌ **ВІДХИЛЕНО**", parse_mode="Markdown")
     await callback.answer("Відхилено")
 
+# --- API ПОШУКУ АВАТАРКИ ТА ІМЕНІ КОРИСТУВАЧА ДЛЯ MINI APP ---
+async def api_lookup_user(request):
+    headers = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "*",
+    }
+    if request.method == "OPTIONS":
+        return web.Response(headers=headers)
+
+    username = request.query.get("username", "").strip().lstrip("@")
+    if not username:
+        return web.json_response({"ok": False}, headers=headers)
+
+    try:
+        chat = await bot.get_chat(f"@{username}")
+        full_name = f"{chat.first_name or ''} {chat.last_name or ''}".strip() or username
+        avatar_b64 = ""
+        if chat.photo:
+            file_info = await bot.get_file(chat.photo.small_file_id)
+            file_bytes = await bot.download_file(file_info.file_path)
+            b64 = base64.b64encode(file_bytes.read()).decode("utf-8")
+            avatar_b64 = f"data:image/jpeg;base64,{b64}"
+        return web.json_response({"ok": True, "name": full_name, "avatar": avatar_b64}, headers=headers)
+    except Exception:
+        return web.json_response({"ok": False}, headers=headers)
+
 async def health_check(request):
     return web.Response(text="OK")
 
 async def start_web_server():
     app = web.Application()
     app.router.add_get("/", health_check)
+    app.router.add_route("*", "/api/user", api_lookup_user)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 10000)))
